@@ -697,6 +697,72 @@ Test the paper's final 3-point linear smoothing applied once after MLEM.
 - `results/phase5_final_smoothing/zoom_411_444_keV.png`
 - `results/phase5_final_smoothing/zoom_1086_1112_keV.png`
 
+---
+
+## FINAL EXPERIMENTAL SUMMARY
+
+### Original Response Matrix Problem
+
+**CONFIRMED FROM CODE/DATA**:
+- `data/response_matrix.csv` has a critical artifact for E_true > 300 keV
+- Columns peak at E_meas ≈ 0.5 keV instead of E_meas ≈ E_true
+- Forward projections are unphysical
+- Example: E_true=1000 keV → response peak at 0.5 keV (offset: -999.5 keV)
+- This caused high χ² values (7-15) and poor reconstruction quality
+
+**Root Cause**: Invalid response matrix, not MLEM algorithm
+
+### Baseline B After Replacing H
+
+**CONFIRMED FROM CODE/DATA**:
+- Replaced with `detector_response_matrix_narrow.npy` (physically validated)
+- Five-isotope χ² results:
+  - Eu152: 3.1619
+  - Ba133: 4.0564
+  - Co60: 3.8473
+  - Cs137: 3.8413
+  - Na22: 3.8597
+- χ² improvement: 45-74% across all isotopes
+- Configuration: Validated H + current MLEM + 300 iterations + NO interpolation + NO smoothing + NO DRF narrowing
+
+**CONFIDENCE**: Response matrix replacement is the key fix for reconstruction quality
+
+### Paper Modifications vs Tested Modifications
+
+**PAPER MODIFICATIONS**:
+1. Smoothing after every j iterations (j not specified in paper)
+2. Interpolation to decrease initial spectrum channel width
+3. DRF resolution 30% narrower than initial DRF
+4. Final linear smoothing over three points
+
+**ACTUALLY TESTED**:
+1. Periodic smoothing (j = 10, 20, 50) - ALL REJECTED
+2. Interpolation (2×, 4× finer true-energy grid) - REJECTED
+3. Final 3-point smoothing - REJECTED
+4. DRF narrowing - NOT TESTED
+
+**REJECTED MODIFICATIONS**:
+- All tested paper-inspired modifications degraded χ² or provided no benefit
+- Baseline B (no paper modifications) retained as best performer
+
+### Unknown Provenance Note
+
+**CONFIRMED**: `detector_response_matrix_narrow.npy` has unknown provenance. The generation method, original source, and why it is called "narrow" are not documented in the repository. This matrix is NOT established as the paper's 30%-narrower DRF.
+
+### Paper Parameters Not Specified
+
+**CONFIRMED**: The supplied paper does not specify the numerical value of j (smoothing interval). All tested j values (10, 20, 50) are experimental choices, not paper-authentic.
+
+### Figure 2 Reproduction Status
+
+**NOT CLAIMED**: Exact reproduction of the paper's Figure 2 is not claimed. The detector/setup differs (ADITYA-U LaBr3 vs paper's NaI(Tl)), the response matrix has unknown provenance, and the tested paper modifications did not improve reconstruction.
+
+### Production Baseline
+
+**BASELINE B**: Validated H + current MLEM + 300 iterations + NO interpolation + NO periodic smoothing + NO final smoothing + NO DRF narrowing
+
+This baseline achieves χ² values of 3.16-4.06 across five calibration isotopes and is the best performer from all tested configurations.
+
 ### Confidence Classification
 
 **CONFIRMED**:
