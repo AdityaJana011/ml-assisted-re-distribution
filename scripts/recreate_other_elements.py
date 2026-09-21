@@ -15,17 +15,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import numpy as np
-import pandas as pd
 import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from src.mlem import run_mlem
+from src.response_matrix import load_validated_response_matrix
 
 # ── Paths ────────────────────────────────────────────────────────────────
 REPO = Path(__file__).resolve().parents[1]
-DRF_PATH = REPO / "data" / "response_matrix.csv"
 DATA_DIR = REPO / "data" / "LaBr3 spectrum 1kb"
 OUT_DIR = REPO / "results"
 
@@ -53,15 +52,14 @@ CERTIFICATES = {
 
 # ── Data loading ─────────────────────────────────────────────────────────
 def load_drf():
-    print("Loading DRF …")
-    drf = pd.read_csv(DRF_PATH, index_col=0)
-    h = drf.values.astype(float)                       # (6100, 599)
-    e_meas = drf.index.to_numpy(dtype=float)           # keV, 1 keV step
-    e_true = np.array(
-        [float(c.replace("Etrue_", "").replace("_keV", "").replace("p", "."))
-         for c in drf.columns],
-        dtype=float,
-    )  # 20–6000 keV, 10 keV step
+    print("Loading VALIDATED response matrix …")
+    drf_obj = load_validated_response_matrix()
+    h = drf_obj.h
+    e_meas = drf_obj.e_meas_keV
+    e_true = drf_obj.e_true_keV
+    print(f"  Using validated response matrix (narrow matrix)")
+    print(f"  DRF shape: {h.shape}, E_meas: {e_meas[0]:.1f}–{e_meas[-1]:.1f} keV, "
+          f"E_true: {e_true[0]:.0f}–{e_true[-1]:.0f} keV")
     return h, e_meas, e_true
 
 def load_spectrum(filepath: Path, n_rows_drf: int):

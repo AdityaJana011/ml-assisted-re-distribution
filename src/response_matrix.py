@@ -75,6 +75,9 @@ def load_response_matrix(path: str | Path) -> ResponseMatrix:
     - first column: measured-energy bin centers in keV
     - remaining column headers: true-energy labels such as ``Etrue_20p000000_keV``
     - values: response matrix with shape ``measured x true``
+    
+    NOTE: The CSV response_matrix.csv has been identified as physically invalid.
+    Use load_validated_response_matrix() for the production response matrix.
     """
 
     source_path = Path(path)
@@ -94,6 +97,72 @@ def load_response_matrix(path: str | Path) -> ResponseMatrix:
         e_meas_keV=e_meas_keV,
         e_true_keV=e_true_keV,
         source_path=source_path,
+    )
+
+
+def load_validated_response_matrix(repo_root: str | Path = None) -> ResponseMatrix:
+    """Load the validated production response matrix (narrow matrix).
+    
+    This loads the physically validated detector_response_matrix_narrow.npy
+    which has been confirmed to produce physically aligned forward projections.
+    
+    Parameters
+    ----------
+    repo_root : str | Path
+        Repository root path. If None, uses current directory.
+    
+    Returns
+    -------
+    ResponseMatrix
+        The validated response matrix with energy grids.
+    
+    Notes
+    -----
+    The validated matrix is detector_response_matrix_narrow.npy in data/processed/.
+    Energy grids are loaded from emeas_grid_keV.npy and etrue_grid_keV.npy.
+    """
+    if repo_root is None:
+        repo_root = Path.cwd()
+    else:
+        repo_root = Path(repo_root)
+    
+    repo_root = repo_root.resolve()
+    
+    # Load the narrow matrix
+    narrow_path = repo_root / "data" / "processed" / "detector_response_matrix_narrow.npy"
+    h = np.load(narrow_path)
+    
+    # Load associated energy grids
+    emeas_grid_path = repo_root / "data" / "processed" / "emeas_grid_keV.npy"
+    etrue_grid_path = repo_root / "data" / "processed" / "etrue_grid_keV.npy"
+    
+    if not emeas_grid_path.exists():
+        raise FileNotFoundError(f"Energy grid file not found: {emeas_grid_path}")
+    if not etrue_grid_path.exists():
+        raise FileNotFoundError(f"Energy grid file not found: {etrue_grid_path}")
+    
+    e_meas_keV = np.load(emeas_grid_path)
+    e_true_keV = np.load(etrue_grid_path)
+    
+    # Validate shapes
+    if h.shape != (len(e_meas_keV), len(e_true_keV)):
+        raise ValueError(
+            "Matrix/grid mismatch: "
+            f"h={h.shape}, e_meas={len(e_meas_keV)}, e_true={len(e_true_keV)}"
+        )
+    
+    print(f"Loading VALIDATED response matrix:")
+    print(f"  Source: {narrow_path}")
+    print(f"  Shape: {h.shape}")
+    print(f"  E_meas: {e_meas_keV[0]:.1f}–{e_meas_keV[-1]:.1f} keV")
+    print(f"  E_true: {e_true_keV[0]:.0f}–{e_true_keV[-1]:.0f} keV")
+    print(f"  Column normalization: {h.sum(axis=0).min():.6f}–{h.sum(axis=0).max():.6f}")
+    
+    return ResponseMatrix(
+        h=h,
+        e_meas_keV=e_meas_keV,
+        e_true_keV=e_true_keV,
+        source_path=narrow_path,
     )
 
 
