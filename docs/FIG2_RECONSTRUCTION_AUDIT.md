@@ -594,6 +594,63 @@ Test the paper's interpolation method to decrease the width of the initial spect
 
 ---
 
+## Phase 4 — Periodic Smoothing
+
+### Objective
+Test the paper's periodic smoothing to suppress oscillations during MLEM.
+
+### Smoothing Parameters Tested
+- **j = 10** (smooth every 10 iterations)
+- **j = 20** (smooth every 20 iterations)
+- **j = 50** (smooth every 50 iterations)
+
+**NOTE**: The paper does not specify the numerical value of j. These tested values are NOT paper-authentic.
+
+### Baseline B (No Smoothing)
+- χ²: 3.1619
+- Matched lines: 11/16
+
+### Periodic Smoothing Results (Eu152)
+
+**CONFIRMED FROM CODE/DATA**:
+
+| j value | χ²   | Δχ²  | Matched | ΔMatched | Decision |
+|---------|------|-------|---------|----------|----------|
+| 10      | 7.2550 | +4.0930 | 11/16 | 0 | REJECTED (χ² degraded) |
+| 20      | 7.0928 | +3.9309 | 11/16 | 0 | REJECTED (χ² degraded) |
+| 50      | 6.9821 | +3.8201 | 11/16 | 0 | REJECTED (χ² degraded) |
+
+### Decision
+
+**PERIODIC SMOOTHING: REJECTED**
+
+**Reasons**:
+- No beneficial difference observed for any tested j value
+- All tested j values increased χ² (degradation > 3.8)
+- No improvement in peak matching (all 11/16 matched)
+- Periodic smoothing degrades reconstruction quality
+
+### Production Decision
+
+**BASELINE B RETAINED**: Validated H + current MLEM + NO interpolation + NO periodic smoothing
+
+### Files Created
+- `scripts/phase4_periodic_smoothing.py`
+- `results/phase4_periodic_smoothing/phase4_report.txt`
+- `results/phase4_periodic_smoothing/chi2_comparison.png`
+- `results/phase4_periodic_smoothing/reconstruction_comparison_j10.png`
+- `results/phase4_periodic_smoothing/zoom_411_444_keV_j10.png`
+- `results/phase4_periodic_smoothing/zoom_1086_1112_keV_j10.png`
+
+### Confidence Classification
+
+**CONFIRMED**:
+- Periodic smoothing degrades χ² for all tested j values
+- No improvement in peak matching
+- No beneficial effect on reconstruction quality
+
+---
+
 ## Overall Conclusions
 
 ---
