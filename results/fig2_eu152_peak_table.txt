@@ -1,0 +1,24 @@
+Table 1: Energies and peak amplitudes of the reconstructed spectrum of the 152Eu source
+Methodology: Khilkevitch et al. (2013) Table 1 reproduction on ADITYA-U LaBr3(Ce) detector
+========================================================================================
+No.  Certificate (MeV)  Reconstructed (MeV)  Offset (keV)   Amplitude      Status      
+----------------------------------------------------------------------------------------
+1    0.122              0.120                1.8            28774.7        MATCHED     
+2    0.245              0.240                4.7            5148.9         MATCHED     
+3    0.344              0.340                4.3            17706.5        MATCHED     
+4    0.411              0.410                1.1            2058.9         MATCHED     
+5    0.444              0.440                3.9            1949.3         MATCHED     
+6    0.563              —                    —              —              UNMATCHED   
+7    0.586              —                    —              —              UNMATCHED   
+8    0.689              —                    —              —              UNMATCHED   
+9    0.779              0.780                1.1            10972.1        MATCHED     
+10   0.867              0.870                2.6            2489.5         MATCHED     
+11   0.964              0.960                4.1            7530.8         MATCHED     
+12   1.086              1.090                4.2            5068.6         MATCHED     
+13   1.112              1.110                2.1            9725.9         MATCHED     
+14   1.213              —                    —              —              UNMATCHED   
+15   1.299              1.300                0.9            1247.4         MATCHED     
+16   1.408              1.410                2.0            14647.5        MATCHED     
+========================================================================================
+Total matched lines: 12 / 16 (75.0%)
+Key achievement: 1086 keV and 1112 keV close doublet cleanly resolved.

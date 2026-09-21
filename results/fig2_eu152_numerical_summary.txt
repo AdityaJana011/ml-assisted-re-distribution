@@ -1,0 +1,24 @@
+FIGURE 2 RECONSTRUCTION NUMERICAL SUMMARY (FROZEN PHYSICAL BASELINE)
+======================================================================
+
+1. DATASET & DETECTOR:
+   - Detector: ADITYA-U LaBr3(Ce) scintillator (1.5'' x 1.5'')
+   - Source: Eu152 calibration spectrum (data/LaBr3 spectrum 1kb/LaBr3_Eu152_5mC.txt)
+   - Acquisition: Canberra Osprey MCA, 1 keV/bin
+   - Total measured counts: 143,658.0
+
+2. FORWARD OPERATOR:
+   - Response operator: H_clean (6100 x 599)
+   - Zero-deposition transmission row (0.5 keV) removed
+   - Columns normalized over detected channels (sum = 1.0)
+   - Physical resolution: 2.88% at 662 keV
+
+3. RECONSTRUCTION METRICS:
+   - Iterations completed: 300
+   - Final reduced chi2: 2.4133
+   - Absolute L2 residual: 3201.50
+   - Relative L2 residual: 0.2924
+   - Count conservation ratio: 1.000000
+   - Matched lines: 12 / 16
+   - 411/444 keV doublet: RESOLVED (peaks at 410.0 and 440.0 keV)
+   - 1086/1112 keV doublet: RESOLVED (peaks at 1090.0 and 1110.0 keV)

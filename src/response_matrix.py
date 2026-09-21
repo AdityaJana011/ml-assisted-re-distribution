@@ -166,6 +166,63 @@ def load_validated_response_matrix(repo_root: str | Path = None) -> ResponseMatr
     )
 
 
+def load_clean_response_matrix(
+    csv_path: str | Path | None = None,
+    repo_root: str | Path | None = None,
+) -> ResponseMatrix:
+    """Load the physical production baseline response matrix H_clean.
+    
+    Constructed directly from response_matrix.csv by:
+    1. Removing the MCNP zero-deposition/transmission row (E_meas = 0.5 keV).
+    2. Renormalizing each column over detected channels so sum = 1.0 (conditional DRF).
+    
+    Preserves authentic LaBr3 detector resolution (2.88% at 662 keV) without
+    artificial broadening or coordinate distortion.
+    """
+    if repo_root is None:
+        repo_root = Path.cwd()
+    else:
+        repo_root = Path(repo_root)
+    repo_root = repo_root.resolve()
+
+    if csv_path is None:
+        csv_path = repo_root / "data" / "response_matrix.csv"
+    else:
+        csv_path = Path(csv_path)
+
+    if not csv_path.exists():
+        raise FileNotFoundError(f"Response matrix CSV not found: {csv_path}")
+
+    df = pd.read_csv(csv_path)
+    e_meas_keV = df["Emeas_center_keV"].to_numpy(dtype=float)
+    true_cols = [c for c in df.columns if c != "Emeas_center_keV"]
+    e_true_keV = np.array([parse_etrue_header(col) for col in true_cols], dtype=float)
+
+    h_clean = df[true_cols].to_numpy(dtype=float).copy()
+    # Zero out the MCNP uncollided transmission row (E_meas = 0.5 keV)
+    h_clean[0, :] = 0.0
+
+    # Renormalize each column over detected channels
+    col_sums = h_clean.sum(axis=0)
+    for j in range(h_clean.shape[1]):
+        if col_sums[j] > 0:
+            h_clean[:, j] /= col_sums[j]
+
+    print(f"Loading PHYSICAL BASELINE (H_clean):")
+    print(f"  Source: {csv_path} (row 0 zeroed + column renormalized)")
+    print(f"  Shape: {h_clean.shape}")
+    print(f"  E_meas: {e_meas_keV[0]:.1f}–{e_meas_keV[-1]:.1f} keV")
+    print(f"  E_true: {e_true_keV[0]:.0f}–{e_true_keV[-1]:.0f} keV")
+    print(f"  Column normalization: {h_clean.sum(axis=0).min():.6f}–{h_clean.sum(axis=0).max():.6f}")
+
+    return ResponseMatrix(
+        h=h_clean,
+        e_meas_keV=e_meas_keV,
+        e_true_keV=e_true_keV,
+        source_path=csv_path,
+    )
+
+
 def validate_response_matrix(matrix: ResponseMatrix) -> MatrixValidation:
     """Return core numerical validation facts for the response matrix."""
 

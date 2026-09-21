@@ -1,0 +1,30 @@
+DIAGNOSTIC AUDIT REPORT: E_meas=0.5 keV Artifact in response_matrix.csv
+======================================================================
+
+1. PHYSICAL NATURE OF THE 0.5 keV SPIKE:
+   - The 0.5 keV bin (channel 0) contains the MCNP non-interaction / transmission tally.
+   - Photons with zero energy deposition (E_dep = 0) were placed in bin 0 during tallying.
+   - Channels 1 to 9 (1.5 to 9.5 keV) are identically 0.0 in all 599 columns,
+     corresponding to the 10 keV MCNP particle transport cutoff.
+   - Physical pulse height deposition begins smoothly at channel 10 (10.5 keV).
+
+2. QUANTIFICATION:
+   - Minimum bin 0 weight: 0.011560 (at 130 keV)
+   - Maximum bin 0 weight: 0.522120 (at 5270 keV)
+   - Sum of channels 1..6099 exactly matches the physical interaction efficiency
+     1 - exp(-mu * L) of a 1.5'' LaBr3 crystal (74.4% at 660 keV, 54.8% at 2 MeV).
+
+3. REAL EXPERIMENTAL DETECTOR EVIDENCE:
+   - All measured calibration spectra (Eu152, Ba133, Co60, Cs137, Na22) have
+     EXACTLY 0 counts in channels 0 to 15 (below the MCA discriminator threshold).
+   - The real detector cannot register uncollided photons.
+
+4. PHOTOPEAK ALIGNMENT:
+   - Across all calibration energies (<= 1500 keV), mean offset is 1.12 keV.
+   - Photopeaks are physically aligned at E_meas ~= E_true once row 0 is excluded.
+
+5. PROPOSED CANDIDATE H:
+   - Set row 0 (unregistered events) to 0.0.
+   - Renormalize columns over measured channels so sum = 1.0 (conditional DRF).
+   - No coordinate shifts, no artificial widening, no parameter invention.
+   - Preserves authentic LaBr3 physical resolution (2.88% at 662 keV).
