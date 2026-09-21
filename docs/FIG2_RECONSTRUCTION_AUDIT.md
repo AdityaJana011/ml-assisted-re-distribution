@@ -651,6 +651,61 @@ Test the paper's periodic smoothing to suppress oscillations during MLEM.
 
 ---
 
+## Phase 5 — Final 3-Point Smoothing
+
+### Objective
+Test the paper's final 3-point linear smoothing applied once after MLEM.
+
+### Smoothing Method
+- **Kernel**: [0.25, 0.5, 0.25] (linear over three points)
+- **Application**: Once after MLEM completes (not periodic)
+- **Implementation**: Existing `smooth_121()` function in `src/mlem.py`
+
+### Baseline B (No Final Smoothing)
+- χ²: 3.1619
+- Matched lines: 11/16
+- Oscillation level: 3905.453138
+- 411/444 keV: RESOLVED
+- 1086/1112 keV: NOT RESOLVED
+
+### Baseline B + Final 3-Point Smoothing
+- χ²: 6.9140 (Δ: +3.7521)
+- Matched lines: 11/16 (Δ: 0)
+- Oscillation level: 1144.047508 (Δ: -2761.405630)
+- 411/444 keV: RESOLVED
+- 1086/1112 keV: NOT RESOLVED
+
+### Decision
+
+**FINAL 3-POINT SMOOTHING: REJECTED**
+
+**Reasons**:
+- χ² increased by +3.7521 (degradation)
+- No improvement in peak matching
+- No improvement in close-line resolution
+- Oscillation level decreased but this is not the primary metric
+- Degradation in forward model consistency
+
+### Production Decision
+
+**BASELINE B RETAINED**: Validated H + current MLEM + NO interpolation + NO periodic smoothing + NO final smoothing
+
+### Files Created
+- `scripts/phase5_final_smoothing.py`
+- `results/phase5_final_smoothing/phase5_report.txt`
+- `results/phase5_final_smoothing/reconstruction_comparison.png`
+- `results/phase5_final_smoothing/zoom_411_444_keV.png`
+- `results/phase5_final_smoothing/zoom_1086_1112_keV.png`
+
+### Confidence Classification
+
+**CONFIRMED**:
+- Final smoothing degrades χ² significantly
+- No improvement in any primary metric
+- Oscillation reduction is not sufficient to justify χ² degradation
+
+---
+
 ## Overall Conclusions
 
 ---
