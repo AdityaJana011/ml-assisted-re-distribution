@@ -477,6 +477,123 @@ Two-line spectrum tests:
 
 ---
 
+## Phase 3 — Interpolation
+
+### Objective
+Test the paper's interpolation method to decrease the width of the initial spectrum channel and improve reconstruction resolution.
+
+### Interpolation Method
+
+**CONFIRMED FROM CODE/DATA**:
+- **Target**: TRUE ENERGY GRID (reconstruction grid)
+- **Approach**: Interpolate H true-energy dimension only (not measured spectrum y)
+- **Factors tested**: 1× (baseline, 10 keV step), 2× (5 keV step), 4× (2.5 keV step)
+- **Interpolation type**: Linear (scipy.interpolate.interp1d)
+- **Column normalization**: Preserved after H interpolation
+- **Measured spectrum**: NOT interpolated (keep original 6100 bins)
+
+**Rationale**: Refine reconstruction grid without changing measured data. The 10 keV true-energy step is too coarse for close-line resolution (26 keV separation between 1086/1112 keV lines).
+
+### Forward Model Validation
+
+**CONFIRMED FROM CODE/DATA**:
+- Forward model remains physically consistent after interpolation
+- Delta spectra: Peak positions shift < 2 keV with interpolation
+- Two-line spectra: Similar peak positions across factors
+- Physical forward projection preserved
+
+### MLEM Results (All Isotopes)
+
+**CONFIRMED FROM CODE/DATA**:
+
+| Isotope | 1× χ² | 2× χ² | 4× χ² | 2× Δχ² | 4× Δχ² | Decision |
+|---------|--------|--------|--------|---------|---------|----------|
+| Eu152   | 3.1619 | 3.1682 | 3.1767 | +0.0062 | +0.0147 | REJECTED |
+| Ba133   | 4.0564 | 4.0565 | 4.0565 | +0.0000 | +0.0001 | REJECTED |
+| Co60    | 3.8473 | 3.8530 | 3.8691 | +0.0057 | +0.0218 | REJECTED |
+| Cs137   | 3.8413 | 3.8421 | 3.8489 | +0.0008 | +0.0076 | REJECTED |
+| Na22    | 3.8597 | 3.8604 | 3.8621 | +0.0007 | +0.0024 | REJECTED |
+
+**CONFIRMED**: χ² changes are minimal (< 0.02) and do not justify interpolation.
+
+### Close-Line Resolution Analysis (Eu152)
+
+**CONFIRMED FROM CODE/DATA**:
+
+**411/444 keV pair**:
+- 1×: RESOLVED (both lines detected as separate peaks)
+- 2×: RESOLVED (both lines detected as separate peaks)
+- 4×: RESOLVED (both lines detected as separate peaks)
+- **Conclusion**: This pair is already resolved in baseline
+
+**1086/1112 keV pair**:
+- 1×: NOT RESOLVED (both map to single peak ~1098 keV)
+- 2×: NOT RESOLVED (both map to single peak ~1097 keV)
+- 4×: NOT RESOLVED (both map to single peak ~1097 keV)
+- **Conclusion**: Interpolation does NOT help resolve this critical pair
+
+### Synthetic Validation (Artificial Resolution Test)
+
+**CONFIRMED FROM CODE/DATA**:
+
+**Single isolated line (1000 keV)**:
+- 1×: 1 peak detected at 1000 keV
+- 2×: 1 peak detected at 1000 keV
+- **Conclusion**: No artificial narrow peaks
+
+**Two well-separated lines (500, 1500 keV)**:
+- 1×: 2 peaks detected
+- 2×: 2 peaks detected
+- **Conclusion**: No artifacts
+
+**Two closely spaced lines (1086, 1112 keV) - SYNTHETIC**:
+- 1×: 2 peaks detected (1090, 1110 keV)
+- 2×: 2 peaks detected (1090, 1110 keV)
+- **Conclusion**: Synthetic close lines CAN be resolved
+
+**CRITICAL FINDING**: Synthetic validation shows that grid coarseness is NOT the limiting factor for close-line resolution. Real data 1086/1112 keV failure is due to detector response characteristics or statistical noise, not true-energy grid coarseness.
+
+### Decision
+
+**INTERPOLATION: REJECTED**
+
+**Reasons**:
+1. NO χ² improvement: Changes are minimal (< 0.02) and not beneficial
+2. NO peak matching improvement: Same number of matched lines across all factors
+3. NO close-line resolution improvement: 1086/1112 keV still not resolved
+4. Synthetic validation shows: Close-line resolution is NOT a grid problem
+5. Baseline B already resolves 411/444 keV pair
+6. Additional computational cost for no benefit
+
+**Root cause of 1086/1112 keV non-resolution**:
+- Likely detector response characteristics
+- Statistical noise in real data
+- NOT grid coarseness (proven by synthetic test)
+- May require other methodology (smoothing, DRF narrowing)
+
+### Production Decision
+
+**BASELINE B RETAINED**: Validated H + current MLEM + NO interpolation
+
+### Files Created
+- `scripts/phase3_interpolation.py`
+- `scripts/phase3_report.py`
+- `results/phase3_interpolation/phase3_interpolation_report.txt`
+
+### Confidence Classification
+
+**CONFIRMED**:
+- Interpolation does not improve χ² or peak matching
+- Interpolation does not resolve 1086/1112 keV pair
+- Synthetic validation shows grid coarseness is not the limiting factor
+- Forward model remains consistent after interpolation
+
+**INFERENCE**:
+- Close-line resolution in real data is limited by detector response/noise
+- Not by true-energy grid coarseness
+
+---
+
 ## Overall Conclusions
 
 ---
