@@ -19,6 +19,11 @@ class ResponseMatrix:
     e_meas_keV: np.ndarray
     e_true_keV: np.ndarray
     source_path: Path
+    # P(photon deposits energy in the crystal | E_true), per column. Set by
+    # load_clean_response_matrix; needed to turn reconstructed counts into
+    # incident-photon intensities. PROVISIONAL: depends on the CSV
+    # normalisation convention we asked the supervisor to confirm.
+    interaction_probability: np.ndarray | None = None
 
     @property
     def n_measured(self) -> int:
@@ -198,9 +203,16 @@ def load_clean_response_matrix(
     true_cols = [c for c in df.columns if c != "Emeas_center_keV"]
     e_true_keV = np.array([parse_etrue_header(col) for col in true_cols], dtype=float)
 
-    h_clean = df[true_cols].to_numpy(dtype=float).copy()
-    # Zero out the MCNP uncollided transmission row (E_meas = 0.5 keV)
+    h_raw = df[true_cols].to_numpy(dtype=float)
+    h_clean = h_raw.copy()
+    # Zero out the MCNP zero-deposition row (E_meas = 0.5 keV): photons that
+    # deposited no energy in the crystal (transmitted, or absorbed in housing)
+    # and therefore can never be recorded.
     h_clean[0, :] = 0.0
+    raw_sums = h_raw.sum(axis=0)
+    interaction_probability = np.divide(
+        h_clean.sum(axis=0), raw_sums, out=np.zeros_like(raw_sums), where=raw_sums > 0
+    )
 
     # Renormalize each column over detected channels
     col_sums = h_clean.sum(axis=0)
@@ -220,6 +232,7 @@ def load_clean_response_matrix(
         e_meas_keV=e_meas_keV,
         e_true_keV=e_true_keV,
         source_path=csv_path,
+        interaction_probability=interaction_probability,
     )
 
 

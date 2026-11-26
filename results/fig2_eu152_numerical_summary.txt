@@ -1,24 +1,24 @@
-FIGURE 2 RECONSTRUCTION NUMERICAL SUMMARY (FROZEN PHYSICAL BASELINE)
-======================================================================
+FIGURE 2 RECONSTRUCTION - NUMERICAL SUMMARY (all values computed in this run)
+========================================================================
+Spectrum: data/LaBr3 spectrum 1kb/LaBr3_Eu152_5mC.txt  (2048 channels, 143658 counts)
+Fitted channels: 2037 (11.5-2047.5 keV)
+Config: DeGaSumConfig(grid_step_keV=2.0, smooth_every=20, max_iter=2000, stop_tol=1e-05, final_smooth=False, lld_keV=None, e_true_max_keV=None)
 
-1. DATASET & DETECTOR:
-   - Detector: ADITYA-U LaBr3(Ce) scintillator (1.5'' x 1.5'')
-   - Source: Eu152 calibration spectrum (data/LaBr3 spectrum 1kb/LaBr3_Eu152_5mC.txt)
-   - Acquisition: Canberra Osprey MCA, 1 keV/bin
-   - Total measured counts: 143,658.0
+DeGaSum:
+  true-grid bins: 1015 (step 2.0 keV)
+  iterations: 300
+  reduced chi2 (data region): 3.975
+  reduced Poisson deviance:   4.342
+  sum(x)/sum(y): 1.0017 (>1 = photons recovered below the discriminator)
 
-2. FORWARD OPERATOR:
-   - Response operator: H_clean (6100 x 599)
-   - Zero-deposition transmission row (0.5 keV) removed
-   - Columns normalized over detected channels (sum = 1.0)
-   - Physical resolution: 2.88% at 662 keV
+Plain MLEM baseline:
+  true-grid bins: 203 (step 10.0 keV)
+  iterations: 300
+  reduced chi2 (data region): 10.133
+  reduced Poisson deviance:   10.209
+  sum(x)/sum(y): 1.0007 (>1 = photons recovered below the discriminator)
 
-3. RECONSTRUCTION METRICS:
-   - Iterations completed: 300
-   - Final reduced chi2: 2.4133
-   - Absolute L2 residual: 3201.50
-   - Relative L2 residual: 0.2924
-   - Count conservation ratio: 1.000000
-   - Matched lines: 12 / 16
-   - 411/444 keV doublet: RESOLVED (peaks at 410.0 and 440.0 keV)
-   - 1086/1112 keV doublet: RESOLVED (peaks at 1090.0 and 1110.0 keV)
+Lines matched: 12/16, max |dE| = 2.1 keV, mean |dE| = 0.7 keV
+Strong-line intensity ratio rec/cert: 0.73-1.07
+1086/1112 keV: peaks 1086 / 1110 keV, valley depth 51%
+411/444 keV: peaks 410 / 444 keV, valley depth 100%

@@ -876,3 +876,52 @@ python3 scripts/diagnose_first_bin_artifact.py
 # 2. Run the frozen physical baseline to generate Figure 2 and Table 1:
 python3 scripts/recreate_fig2_eu152.py
 ```
+---
+
+## Phase 8: Mathematical Corrections (2026-11-26) — supersedes the frozen baseline
+
+A review of `src/mlem.py` against both DeGaSum papers (Khilkevitch et al., *Tech. Phys. Lett.* 39(1) 63–67, 2013; Shevelev et al., *Nucl. Fusion* 53 123004, 2013) found the following and fixed them. Results come from `scripts/recreate_fig2_eu152.py` and `scripts/degasum_benchmark.py`.
+
+### What was wrong
+1. **Reduced χ² was diluted.** It divided by all 6100 channels, but about 4,600 of them hold no counts. All χ² values reported in Phases 0–7 are too low by roughly 4×. χ² is now scored only from the first to the last channel with counts. A reduced Poisson deviance is also reported.
+2. **Unrecorded channels were treated as observed zeros.** These are the channels beyond the 2048-channel MCA range (zero-padded) and those below the discriminator. They are now excluded from the likelihood (`fit_mask`). The true grid is truncated at the top of the MCA range, because lines whose photopeak lies above it cannot be identified.
+3. **The Phase 3 interpolation could never have helped.** Linear interpolation of H along E_true gives H_fine = H·W with W ≥ 0. Every new column is a mixture of existing columns, so the best possible fit cannot improve. The new `src/degasum.py::refine_true_grid` translates the columns instead, so the photopeak itself moves.
+4. **Smoothing was tested only on a 10 keV grid and on the broadened matrix.** The paper's recipe is a fine grid combined with smoothing every l = 10–20 iterations for line spectra; the two parts were never tested together. `smooth_121` also lost counts at the edges. It now uses reflecting boundaries and conserves counts exactly.
+5. **`h_backward` (a separate backward operator) was not ML-EM.** It broke count conservation by 1.5%. It has been removed.
+6. **`narrow_drf` centred on the column maximum.** That is the wrong point for 234 of 599 columns. It is now centred on E_true and marked EXPERIMENTAL. The paper's narrowing needs the un-broadened MCNP tally or the GEB parameters (a, b, c).
+7. **No stopping rule.** The DeGaSum residual-stabilisation rule `| ‖y−Hx^(p−l)‖ − ‖y−Hx^p‖ | < tol·‖y‖` has been added.
+8. **No intensities or uncertainty.** The pipeline now adds an efficiency correction (`interaction_probability`, provisional), line integration and Monte-Carlo Poisson-resampling uncertainty.
+9. **Hard-coded text.** `recreate_fig2_eu152.py` used to write "RESOLVED", the peak positions and the total counts as fixed strings. All of these are now computed.
+
+### Results (DeGaSum: 2 keV shifted grid, smoothing every 20 iterations, stop_tol 1e-5)
+
+| Isotope | χ²_red, frozen baseline | χ²_red, DeGaSum | max \|ΔE\| frozen → DeGaSum (keV) |
+|---|---|---|---|
+| Eu-152 | 10.14 | 3.97 | 4.7 → 2.1 |
+| Ba-133 | 65.62 | 12.88 | 4.0 → 1.0 |
+| Co-60 | 7.66 | 6.90 | 3.2 → 0.8 |
+| Cs-137 | 13.08 | 11.57 | 1.7 → 0.3 |
+| Na-22 | 6.90 | 6.43 | 4.5 → 1.0 |
+
+On Eu-152, 12 of 16 lines are found within 10 keV, with a mean |ΔE| of 0.7 keV. Both close doublets (411/444 and 1086/1112 keV) are resolved at the certificate energies. Relative intensities of the strong lines are 0.73–1.07× the certificate yields.
+
+### Remaining model mismatch (why χ² ≫ 1): the response matrix's resolution does not match the detector
+
+Fitted photopeak FWHM (keV), measured spectrum vs matrix column:
+
+| E (keV) | 122 | 344 | 662 | 779 | 964 | 1173 | 1275 | 1333 | 1408 |
+|---|---|---|---|---|---|---|---|---|---|
+| measured | 10.3 | 14.5 | 18.9 | 20.8 | 22.4 | 24.5 | 25.1 | 25.8 | 25.4 |
+| matrix H | 7.3 | 13.4 | 20.9 | 23.3 | 27.5 | 31.4 | 33.9 | 34.7 | 37.2 |
+
+Fits to the MCNP GEB form FWHM = a + b·√(E + cE²) (E in MeV):
+- measured: a = 0.00303 MeV, b = 0.02032 MeV^½, c = −0.0648 MeV⁻¹
+- matrix: a = 0.00014 MeV, b = 0.01928 MeV^½, c = 1.1023 MeV⁻¹
+
+The photopeak-to-total ratio also differs: for Cs-137 it is 0.52 measured vs 0.44 in the matrix. In the Cs-137 and Co-60 fits, 60–70% of the χ² comes from the photopeak region. This cannot be fixed with the data in the repo; it needs the un-broadened MCNP tally, or a re-broadening with the measured (a, b, c). **Synthetic training data generated with the current H will have peak widths that do not match the real detector.**
+
+### Still open (needs the supervisor)
+- Background spectrum and subtraction; dead-time and pile-up.
+- Response-matrix normalisation convention. The meaning of row 0, and with it the efficiency correction, is provisional.
+- Un-broadened MCNP tally or GEB parameters (resolution mismatch above; 30% narrowing).
+- Source activity, live time and geometry, for absolute intensities (s⁻¹) as in the paper's table.
