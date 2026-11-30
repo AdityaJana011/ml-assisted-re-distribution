@@ -102,7 +102,32 @@ On the synthetic test set (2000 samples), v2 against ML-EM:
 
 ### Still open
 
-- **The ensemble's uncertainty is over-confident.** The truth lies within ±2σ for only 53 % of samples.
 - **There is a residual tail excess above about 20 MeV for spread-pitch REDFs** (+18.7 % beam energy at 10⁶ counts). This needs the supervisor's generator to remove.
 - **The learned yield correction is a training-prior estimate of the pitch effect, not a measured pitch.** It is only as good as the pitch distributions in the training data.
 - **There is a tiny edge spike in the 30 MeV bin.**
+
+### Calibrated uncertainty (`src/iter_ml_uncertainty.py`, `scripts/iter_calibrate_uncertainty.py`)
+
+The ensemble spread alone was over-confident. Its ±2σ interval contained the truth for only 35–49 % of test spectra, because it measures disagreement between models and leaves out counting noise and systematic error. The fix has two parts:
+
+1. **Predictive samples** are the 5 ensemble members run on 8 Poisson resamples of the measured spectrum each.
+2. **Mondrian split-conformal calibration** is fitted on 1500 validation spectra, with one interval multiplier per metric and per recorded-count decade (<10⁴, 10⁴–10⁵, ≥10⁵). The recorded counts are observable, so this is legitimate. A single global multiplier gave E_max coverage of 85 % at low counts and 99 % at high counts.
+
+Test set (2000 spectra, 95 % nominal):
+
+| | E_max | beam energy | n_RE | I_RE |
+|---|---|---|---|---|
+| ensemble only, ±2σ (before) | 49 % | 47 % | 36 % | 35 % |
+| calibrated 95 % | **94 %** | **95 %** | **95 %** | **95 %** |
+
+Calibrated coverage stays within 93–96 % in every count decade. The observed coverage tracks the nominal level from 50 % to 95 % (`results/iter/uncertainty_calibration.png`). Median half-widths are:
+
+- E_max: ±14.4 / 3.9 / 1.6 MeV for <10⁴ / 10⁴–10⁵ / ≥10⁵ counts;
+- I_RE: about ±22 %, but ±33 % for avalanches.
+
+On the supervisor's cases (their generator, so shifted data), the 95 % intervals cover the truth in 98–100 % of noise draws across all metrics.
+
+Limits:
+
+- **Coverage is guaranteed only for data from our generator.** On shifted data it is measured, not guaranteed.
+- **I_RE intervals do not shrink with counts.** The I_RE error is dominated by the systematic pitch-yield uncertainty, not by counting noise. This can be improved by adding an explicit systematic term rather than scaling the noise spread.
