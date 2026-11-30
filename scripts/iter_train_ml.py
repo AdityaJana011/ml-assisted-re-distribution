@@ -1,6 +1,6 @@
 """Train the ITER REDF U-Net (src/iter_ml_model.py) on data/processed/iter_ml/.
 
-Usage: python scripts/iter_train_ml.py [--seeds 0 1 2 3 4] [--epochs 30]
+Usage: python scripts/iter_train_ml.py [--seeds 0 1 2 3 4] [--epochs 25]
 Each seed is one ensemble member -> results/iter/ml/unet_seed{N}.pt (git-ignored).
 EXPERIMENTAL: synthetic ITER configuration.
 """
@@ -18,7 +18,7 @@ import numpy as np
 import torch
 
 from src.iter_hxr import CASES, calibrate_efficiency, forward_operator, load_case, load_detector_response
-from src.iter_ml_model import InputNormalizer, TrainConfig, UNet1D, loss_fn, save_checkpoint
+from src.iter_ml_model import InputNormalizer, TrainConfig, UNet1D, loss_fn, save_checkpoint, scale_target
 
 REPO = Path(__file__).resolve().parents[1]
 DATA = REPO / "data" / "processed" / "iter_ml"
@@ -44,6 +44,8 @@ def train_one(seed: int, epochs: int, h: np.ndarray, device: torch.device) -> Pa
     xv = torch.from_numpy(norm(va["y"])).to(device)
     yv = torch.from_numpy(va["y"]).to(device)
     tv = torch.from_numpy(va["x_shape"]).to(device)
+    st = torch.from_numpy(scale_target(tr["x_shape"], tr["y"], h, tr["live_time"], tr["frac_in_range"])).to(device)
+    sv = torch.from_numpy(scale_target(va["x_shape"], va["y"], h, va["live_time"], va["frac_in_range"])).to(device)
     hd = torch.from_numpy(h.astype(np.float32)).to(device)
 
     model = UNet1D(base=cfg.base_channels, depth=cfg.depth).to(device)
@@ -59,7 +61,7 @@ def train_one(seed: int, epochs: int, h: np.ndarray, device: torch.device) -> Pa
         run = 0.0
         for i in range(0, len(xt), cfg.batch_size):
             idx = perm[i : i + cfg.batch_size]
-            loss, _ = loss_fn(model(xt[idx]), tt[idx], yt[idx], hd, cfg)
+            loss, _ = loss_fn(model(xt[idx]), tt[idx], yt[idx], hd, st[idx], cfg)
             opt.zero_grad()
             loss.backward()
             opt.step()
@@ -67,9 +69,9 @@ def train_one(seed: int, epochs: int, h: np.ndarray, device: torch.device) -> Pa
             run += loss.item() * len(idx)
         model.eval()
         with torch.no_grad():
-            vl, parts = 0.0, {"kl": 0.0, "tail": 0.0, "phys": 0.0}
+            vl, parts = 0.0, {"kl": 0.0, "tail": 0.0, "phys": 0.0, "scale": 0.0}
             for i in range(0, len(xv), 1024):
-                l, p = loss_fn(model(xv[i : i + 1024]), tv[i : i + 1024], yv[i : i + 1024], hd, cfg)
+                l, p = loss_fn(model(xv[i : i + 1024]), tv[i : i + 1024], yv[i : i + 1024], hd, sv[i : i + 1024], cfg)
                 n = len(xv[i : i + 1024])
                 vl += l.item() * n
                 for key in parts:
@@ -83,7 +85,7 @@ def train_one(seed: int, epochs: int, h: np.ndarray, device: torch.device) -> Pa
             best, best_state = vl, {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
         if ep == 0 or (ep + 1) % 5 == 0:
             print(f"  seed {seed} epoch {ep + 1:3d} | train {run / len(xt):.4f} | val {vl:.4f} "
-                  f"(kl {parts['kl']:.4f} tail {parts['tail']:.3f} phys {parts['phys']:.3f}) | {time.time() - t0:.0f}s")
+                  f"(kl {parts['kl']:.4f} tail {parts['tail']:.3f} phys {parts['phys']:.3f} scale {parts['scale']:.4f}) | {time.time() - t0:.0f}s")
     model.load_state_dict(best_state)
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"unet_seed{seed}.pt"
@@ -95,7 +97,7 @@ def train_one(seed: int, epochs: int, h: np.ndarray, device: torch.device) -> Pa
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seeds", type=int, nargs="+", default=[0])
-    ap.add_argument("--epochs", type=int, default=30)
+    ap.add_argument("--epochs", type=int, default=25)
     args = ap.parse_args()
     device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
     print("device:", device)

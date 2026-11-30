@@ -73,3 +73,36 @@ For comparison, the paper's tables 2–3 report E_max deviations of 2.3 / 3.2 / 
 1. Ask for the supervisor's generator code or R_B matrix. That removes the ~7–25% R_B mismatch.
 2. Pitch angle is assumed, not reconstructed. Using the true pitch distribution for D did not help, because our R_B is least accurate for spread pitch angles.
 3. Next: an ML training-data generator. It would sample families A–D with varied parameters and pitch angles, push them through R_B → D_det → Poisson noise, and benchmark against this ML-EM baseline using the same metrics.
+
+## ML reconstruction (research, not production)
+
+- **Data** (`src/iter_ml_data.py`, `scripts/iter_make_dataset.py`): 40k/4k/4k samples drawn from the paper's REDF families (bump, Gaussian, eq. 11 avalanche in energy × pitch). Each sample has random parameters, a random pitch, 10³–10⁶ counts and a ±5 % smooth efficiency perturbation. The forward chain is our R_B → the supervisor's D_det → Poisson noise.
+- **Model** (`src/iter_ml_model.py`, `scripts/iter_train_ml.py`): a 5-member 1D U-Net ensemble that predicts the REDF shape plus a scalar log-yield correction. Absolute scale = count matching through the nominal H (pitch 0.1 rad), multiplied by exp(correction). The loss is KL + a log-tail term + the Poisson deviance of y under H·p (physics consistency) + MSE on the correction.
+- **Benchmark** (`scripts/iter_eval_ml.py`): ML and ML-EM on the same inputs, scored with the same metrics.
+
+### Avalanche bias fix (v1 → v2)
+
+v1 had no yield correction and overestimated the supervisor's avalanche case: beam energy by +29/+34/+43 % and n_RE by about +21 % at 10⁴/10⁵/10⁶ counts. The diagnosis:
+
+- about **+15 % came from the scale.** Count matching through a fixed-pitch H overcounts electrons when the pitch spread is wider, because those electrons look brighter at 90°. Our own physics gives +3 % at a mean pitch of 0.13 rad, +18 % at 0.23 rad and +74 % at 0.36 rad. On the synthetic avalanche test, the error grew with pitch in the same way.
+- the remainder came from **shape**: too many REs above 15 MeV, which is consistent with the R_B mismatch for spread pitch.
+
+v2 learns the scale correction from the spectrum. Supervisor avalanche case after the fix:
+
+| counts | beam energy v1 → v2 | n_RE v1 → v2 | ML-EM beam energy |
+|---|---|---|---|
+| 10⁴ | +29.1 → **+3.9 %** | +20.0 → −3.7 % | −32.8 % |
+| 10⁵ | +34.0 → **+5.4 %** | +21.5 → −5.1 % | +2.3 % |
+| 10⁶ | +43.0 → **+18.7 %** | +24.7 → +0.7 % | +14.8 % |
+
+On the synthetic test set (2000 samples), v2 against ML-EM:
+
+- median |E_max error| is 4.4 % for ML and 18.8 % for ML-EM;
+- the ITER requirement is met for 81 % of samples with ML (v1: 74 %) and 51 % with ML-EM. For avalanches alone it is 80 % with ML (v1: 65 %) and 22 % with ML-EM.
+
+### Still open
+
+- **The ensemble's uncertainty is over-confident.** The truth lies within ±2σ for only 53 % of samples.
+- **There is a residual tail excess above about 20 MeV for spread-pitch REDFs** (+18.7 % beam energy at 10⁶ counts). This needs the supervisor's generator to remove.
+- **The learned yield correction is a training-prior estimate of the pitch effect, not a measured pitch.** It is only as good as the pitch distributions in the training data.
+- **There is a tiny edge spike in the 30 MeV bin.**

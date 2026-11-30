@@ -11,6 +11,7 @@ from src.iter_ml_model import (
     absolute_density,
     loss_fn,
     physics_deviance,
+    scale_target,
 )
 
 
@@ -59,7 +60,9 @@ class FamilyTests(unittest.TestCase):
 class ModelTests(unittest.TestCase):
     def test_unet_output_shape(self):
         m = UNet1D(base=8, depth=3)
-        self.assertEqual(tuple(m(torch.randn(2, 3, 256)).shape), (2, 256))
+        logits, log_yield = m(torch.randn(2, 3, 256))
+        self.assertEqual(tuple(logits.shape), (2, 256))
+        self.assertEqual(tuple(log_yield.shape), (2,))
 
     def test_physics_deviance_zero_for_consistent_prediction(self):
         h = torch.rand(40, 30)
@@ -71,11 +74,11 @@ class ModelTests(unittest.TestCase):
         m = UNet1D(base=8, depth=3)
         x = torch.softmax(torch.randn(4, 256), 1)
         y = torch.poisson(torch.rand(4, 256) * 50)
-        logits = m(torch.randn(4, 3, 256))
-        loss, parts = loss_fn(logits, x, y, torch.rand(256, 256), TrainConfig())
+        out = m(torch.randn(4, 3, 256))
+        loss, parts = loss_fn(out, x, y, torch.rand(256, 256), torch.zeros(4), TrainConfig())
         loss.backward()
         self.assertTrue(np.isfinite(loss.item()))
-        self.assertEqual(set(parts), {"kl", "tail", "phys"})
+        self.assertEqual(set(parts), {"kl", "tail", "phys", "scale"})
 
     def test_absolute_density_matches_counts(self):
         h = np.random.default_rng(2).random((50, 20))
@@ -83,6 +86,16 @@ class ModelTests(unittest.TestCase):
         y = (p @ h.T) * 3.0
         x = absolute_density(p, y, h, np.array([1.5]))
         np.testing.assert_allclose(x, p * 2.0)
+        x2 = absolute_density(p, y, h, np.array([1.5]), log_yield=np.array([np.log(0.8)]))
+        np.testing.assert_allclose(x2, p * 1.6)
+
+    def test_scale_target_recovers_yield_mismatch(self):
+        # data made with an operator 25 % "brighter" than h -> count matching overcounts by 25 %
+        h = np.random.default_rng(4).random((50, 20))
+        p = np.random.default_rng(5).dirichlet(np.ones(20))[None]
+        y = (p @ h.T) * 1.25 * 7.0  # true in-range density 1.0, live time 7
+        s = scale_target(p, y, h, np.array([7.0]), np.array([1.0]))
+        np.testing.assert_allclose(np.exp(s), [1 / 1.25], rtol=1e-6)
 
     def test_input_normalizer_features(self):
         y = np.random.default_rng(3).poisson(5.0, (10, 256)).astype(np.float32)
